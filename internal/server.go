@@ -45,11 +45,11 @@ func (s *Server) ServeTLS() {
 	server := http.Server{
 		Addr:      s.PortSSL,
 		Handler:   s.mux(),
-		TLSConfig: &tls.Config{Certificates: []tls.Certificate{}, MinVersion: tls.VersionTLS13, MaxVersion: tls.VersionTLS13},
+		TLSConfig: &tls.Config{Certificates: []tls.Certificate{}, MinVersion: tls.VersionTLS12},
 	}
 
 	if s.Certificate == "" || s.Key == "" {
-		selfAssignCertificate, err := selfAssignCertificate()
+		selfAssignCertificate, err := SelfAssignCertificate()
 		if err != nil {
 			log.Fatalf("error self assigning certificate: %s", err.Error())
 		}
@@ -64,8 +64,8 @@ func (s *Server) ServeTLS() {
 	}
 }
 
-// selfAssignCertificate generates a self-signed certificate for localhost.
-func selfAssignCertificate() (tls.Certificate, error) {
+// SelfAssignCertificate generates a self-signed certificate for localhost.
+func SelfAssignCertificate() (tls.Certificate, error) {
 	private, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
 		return tls.Certificate{}, err
@@ -85,6 +85,7 @@ func selfAssignCertificate() (tls.Certificate, error) {
 			x509.ExtKeyUsageServerAuth,
 		},
 		BasicConstraintsValid: true,
+		IsCA:                  true,
 	}
 
 	cert, err := x509.CreateCertificate(rand.Reader, template, template, private.Public(), private)
